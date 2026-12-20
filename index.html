@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元素カウントダウンくん</title>
+<meta name="description" content="新年まであと何日？を元素の原子番号で数えるカウントダウン。毎日ちがう元素カードがめくれます。">
+<style>
+:root{--bg:#0f1530;--panel:#182044;--line:#2a3566;--ink:#eef1ff;--sub:#a9b3e0;--acc:#ffd36e;--good:#7ee0b0;--bad:#ff8f8f}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#2a2f6e,var(--bg) 60%);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;line-height:1.6;min-height:100vh}
+main{max-width:860px;margin:0 auto;padding:18px 14px 40px}
+header h1{margin:0;font-size:1.5rem;letter-spacing:.04em}
+header p{margin:2px 0 0;color:var(--sub);font-size:.9rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.goalline{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:1.1rem}
+.goalline b{font-size:2.2rem;color:var(--acc);line-height:1}
+.timer{font-variant-numeric:tabular-nums;color:var(--sub);font-size:.95rem}
+.hero{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:18px;align-items:center;margin-top:12px}
+@media(max-width:600px){.hero{grid-template-columns:1fr;justify-items:center;text-align:left}}
+.ecard{width:100%;max-width:240px;aspect-ratio:1/1.1;border-radius:18px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;color:#141833;box-shadow:0 10px 30px rgba(0,0,0,.35);position:relative;animation:flip .7s ease}
+@keyframes flip{from{transform:rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+.ecard .num{font-size:1.6rem;font-weight:800}
+.ecard .sym{font-size:5rem;font-weight:900;line-height:1;text-align:center}
+.ecard .jp{text-align:center;font-weight:800;font-size:1.25rem}
+.ecard .en{text-align:center;font-size:.85rem;opacity:.75}
+.cat{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.8rem;font-weight:700;color:#141833}
+.facts h2{margin:0 0 6px;font-size:1.2rem}
+.facts dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.facts dt{color:var(--sub);font-size:.85rem;padding-top:2px}
+.facts dd{margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.btn{background:#2c3a7a;color:var(--ink);border:1px solid #4152a0;border-radius:10px;padding:8px 12px;font:inherit;font-size:.92rem;cursor:pointer}
+button:hover{background:#36479a}
+button.main{background:var(--acc);color:#1b1d33;border-color:var(--acc);font-weight:700}
+.newyear{text-align:center;font-size:1.3rem;padding:20px}
+.newyear .big{font-size:3.5rem;font-weight:900;color:var(--acc)}
+h3{margin:0 0 8px;font-size:1.05rem}
+.ptable{display:grid;grid-template-columns:repeat(18,1fr);gap:2px;font-size:.55rem}
+.ptable div{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;opacity:.35;color:#141833;font-weight:700;cursor:pointer}
+.ptable div.past{opacity:.75}
+.ptable div.now{opacity:1;outline:2px solid #fff;transform:scale(1.25);z-index:2;position:relative}
+.ptable .gap{visibility:hidden}
+.ptable .frow{margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.day{border-radius:10px;padding:6px 4px;text-align:center;border:1px solid var(--line);background:#121935;cursor:pointer;font-size:.75rem}
+.day .s{font-size:1.25rem;font-weight:900;display:block;line-height:1.3}
+.day.today{outline:2px solid var(--acc)}
+.day.future .s{color:#4a5590}
+.quiz .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.quiz .opts button{font-size:1.1rem;padding:10px}
+.ok{color:var(--good)}.ng{color:var(--bad)}
+label{font-size:.9rem;color:var(--sub)}
+input{background:#0f1530;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.note{color:var(--sub);font-size:.82rem}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#1b1d33;padding:8px 16px;border-radius:99px;font-weight:700;display:none}
+footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>⚛️ 元素カウントダウンくん</h1>
+  <p>「あと何日？」を原子番号で数えよう。あと12日なら12番のマグネシウム。毎日1枚、元素カードがめくれます。</p>
+</header>
+
+<section class="panel">
+  <div class="goalline"><span id="goalName">2027年のお正月</span>まで あと <b id="daysLeft">-</b> 日</div>
+  <div class="timer" id="timer"></div>
+  <div id="heroWrap"></div>
+</section>
+
+<section class="panel quiz" id="quizBox">
+  <h3>🧪 あしたの元素クイズ</h3>
+  <div id="quiz"></div>
+</section>
+
+<section class="panel">
+  <h3>🗓️ めくりカレンダー</h3>
+  <p class="note">めくった日の元素がたまっていきます。先の日は「？」（タップでのぞき見）。</p>
+  <div class="strip" id="strip"></div>
+</section>
+
+<section class="panel">
+  <h3>📍 周期表のどこ？</h3>
+  <div class="ptable" id="ptable"></div>
+  <div class="legend" id="legend"></div>
+</section>
+
+<section class="panel">
+  <h3>🎯 ゴールを変える</h3>
+  <div class="form">
+    <div><label>ゴールの名前<br><input id="gName" placeholder="例：卒業式" maxlength="20"></label></div>
+    <div><label>日付<br><input type="date" id="gDate"></label></div>
+    <button class="main" id="gSave">この日にする</button>
+    <button id="gReset">お正月にもどす</button>
+  </div>
+  <p class="note">元素は118番までなので、118日以内のゴールで数えられます。入力はこのブラウザの中だけに残ります。</p>
+</section>
+
+<footer>元素の豆知識はやさしく短くまとめたものです。くわしくは教科書や図鑑でたしかめよう。<br>© 2026 理科室にいるけど</footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const NAMES = "H水素Hydrogen,Heヘリウムhelium,Liリチウムlithium,Beベリリウムberyllium,Bホウ素boron,C炭素carbon,N窒素nitrogen,O酸素oxygen,Fフッ素fluorine,Neネオンneon,Naナトリウムsodium,Mgマグネシウムmagnesium,Alアルミニウムaluminium,Siケイ素silicon,Pリンphosphorus,S硫黄sulfur,Cl塩素chlorine,Arアルゴンargon,Kカリウムpotassium,Caカルシウムcalcium,Scスカンジウムscandium,Tiチタンtitanium,Vバナジウムvanadium,Crクロムchromium,Mnマンガンmanganese,Fe鉄iron,Coコバルトcobalt,Niニッケルnickel,Cu銅copper,Zn亜鉛zinc,Gaガリウムgallium,Geゲルマニウムgermanium,Asヒ素arsenic,Seセレンselenium,Br臭素bromine,Krクリプトンkrypton,Rbルビジウムrubidium,Srストロンチウムstrontium,Yイットリウムyttrium,Zrジルコニウムzirconium,Nbニオブniobium,Moモリブデンmolybdenum,Tcテクネチウムtechnetium,Ruルテニウムruthenium,Rhロジウムrhodium,Pdパラジウムpalladium,Ag銀silver,Cdカドミウムcadmium,Inインジウムindium,Snスズtin,Sbアンチモンantimony,Teテルルtellurium,Iヨウ素iodine,Xeキセノンxenon,Csセシウムcaesium,Baバリウムbarium,Laランタンlanthanum,Ceセリウムcerium,Prプラセオジムpraseodymium,Ndネオジムneodymium,Pmプロメチウムpromethium,Smサマリウムsamarium,Euユウロピウムeuropium,Gdガドリニウムgadolinium,Tbテルビウムterbium,Dyジスプロシウムdysprosium,Hoホルミウムholmium,Erエルビウムerbium,Tmツリウムthulium,Ybイッテルビウムytterbium,Luルテチウムlutetium,Hfハフニウムhafnium,Taタンタルtantalum,Wタングステンtungsten,Reレニウムrhenium,Osオスミウムosmium,Irイリジウムiridium,Pt白金platinum,Au金gold,Hg水銀mercury,Tlタリウムthallium,Pb鉛lead,Biビスマスbismuth,Poポロニウムpolonium,Atアスタチンastatine,Rnラドンradon,Frフランシウムfrancium,Raラジウムradium,Acアクチニウムactinium,Thトリウムthorium,Paプロトアクチニウムprotactinium,Uウランuranium,Npネプツニウムneptunium,Puプルトニウムplutonium,Amアメリシウムamericium,Cmキュリウムcurium,Bkバークリウムberkelium,Cfカリホルニウムcalifornium,Esアインスタイニウムeinsteinium,Fmフェルミウムfermium,Mdメンデレビウムmendelevium,Noノーベリウムnobelium,Lrローレンシウムlawrencium,Rfラザホージウムrutherfordium,Dbドブニウムdubnium,Sgシーボーギウムseaborgium,Bhボーリウムbohrium,Hsハッシウムhassium,Mtマイトネリウムmeitnerium,Dsダームスタチウムdarmstadtium,Rgレントゲニウムroentgenium,Cnコペルニシウムcopernicium,Nhニホニウムnihonium,Flフレロビウムflerovium,Mcモスコビウムmoscovium,Lvリバモリウムlivermorium,Tsテネシンtennessine,Ogオガネソンoganesson";
+const EL = [null];
+NAMES.split(",").forEach(s => { const m = s.match(/^([A-Z][a-z]?)(.+?)([A-Za-z]+)$/); EL.push({ sym: m[1], jp: m[2], en: m[3][0].toUpperCase() + m[3].slice(1) }); });
+
+// [豆知識, 身近なところ]
+const FACT = {
+1:["宇宙でいちばん多い元素。いちばん軽い。","水（H₂O）の中、太陽の燃料"],
+2:["2番目に軽い気体。ほかの物質とほとんど反応しない。","ふうせん、声が高くなるガス"],
+3:["いちばん軽い金属。水に浮くほど軽い。","スマホやパソコンの充電池"],
+4:["軽くてかたい金属。エメラルドにもふくまれる。","宇宙望遠鏡の鏡"],
+5:["ガラスに入れると熱に強くなる。","耐熱ガラスの計量カップ、ホウ酸"],
+6:["ダイヤモンドも鉛筆のしんも、どちらも炭素。","鉛筆、炭、生き物の体"],
+7:["空気の約78%は窒素。","ポテトチップスの袋の中のガス、肥料"],
+8:["空気の約21%。ものが燃えるのを助ける。","呼吸、水（H₂O）"],
+9:["とても反応しやすい元素。","フッ素入り歯みがき、フライパンのコーティング"],
+10:["電気を流すと赤オレンジに光る。","ネオンサイン"],
+11:["水に入れると激しく反応する金属。","食塩（塩化ナトリウム）"],
+12:["火をつけるとまぶしい白い光で燃える。","花火、にがり、軽い合金"],
+13:["地面の中にいちばん多い金属。さびにくい。","1円玉、アルミ缶、アルミホイル"],
+14:["地面の中で酸素の次に多い。","コンピューターの半導体、砂・ガラス"],
+15:["マッチの箱の側面（こするところ）に使われる。","骨や歯、DNA、肥料"],
+16:["温泉のにおいのもとは硫黄の化合物。","温泉、ゴムを強くする"],
+17:["黄緑色の気体。消毒に使われる。","プールや水道水の消毒、食塩"],
+18:["空気の約1%。反応しにくいのでまもり役。","電球の中、溶接"],
+19:["植物が育つのに大切な栄養。","バナナ、肥料、体の中"],
+20:["骨や歯をつくる元素。","牛乳、貝がら、チョーク"],
+21:["少し加えるとアルミニウムが強くなる。","スポーツ用品の合金"],
+22:["軽くてさびにくく、体にもなじむ。","メガネのフレーム、人工の骨"],
+23:["鉄にまぜるとかたく強くなる。","工具（スパナなど）の合金"],
+24:["ピカピカのメッキに使われる。ルビーの赤もクロム。","メッキ、ステンレス"],
+25:["乾電池の中に入っている。","マンガン乾電池・アルカリ乾電池"],
+26:["地球の中心部の大部分は鉄。","くぎ、レール、血液（ヘモグロビン）"],
+27:["青い色のもと。磁石にもなる。","青いガラスや焼き物、充電池"],
+28:["さびにくく、磁石につく。","50円玉・100円玉（銅との合金）"],
+29:["電気をよく通す赤い金属。","10円玉、電線"],
+30:["鉄のさびを防ぐメッキに使われる。","トタン、乾電池、体に必要なミネラル"],
+31:["手のひらの温度でとける金属（約30℃）。","青色LED"],
+32:["初期のトランジスタに使われた半導体。","光ファイバー"],
+33:["毒として有名だが、半導体の材料にもなる。","化合物の半導体"],
+34:["光を当てると電気を通しやすくなる。","体に少しだけ必要なミネラル"],
+35:["ふつうの温度で液体の非金属はこれだけ。","昔の写真フィルム"],
+36:["電気を流すと白っぽく光る。","一部の電球、断熱ガラスのすき間"],
+47:["電気と熱をいちばんよく通す金属。","銀メダル、食器"],
+50:["とけやすい金属。","はんだ、ブリキのおもちゃ"],
+53:["でんぷんに付けると青むらさきになる（ヨウ素でんぷん反応）。","うがい薬、海藻"],
+60:["とても強い磁石の材料。","ネオジム磁石、イヤホン"],
+74:["金属の中でとける温度がいちばん高い。","昔の電球のフィラメント"],
+78:["さびない貴重な金属。","アクセサリー、車の排気をきれいにする装置"],
+79:["さびず、うすくのばせる。","金メダル、金箔"],
+80:["ふつうの温度で液体の金属。","昔の体温計"],
+82:["重くてやわらかい金属。","放射線をさえぎる板"],
+92:["原子力発電の燃料。","原子力発電所"],
+113:["日本（理化学研究所）で見つかった元素。名前は「日本」から。","アジアで初めて命名された元素"],
+118:["いま知られている中でいちばん重い元素。","人工的に数個だけつくられた"]
+};
+
+const CAT = {
+  na:["非金属","#9fe3a0"], ng:["貴ガス","#b9a7ff"], al:["アルカリ金属","#ff9e9e"], ae:["アルカリ土類金属","#ffc98a"],
+  tm:["遷移金属","#8ec9ff"], pt:["典型金属","#c6d0e6"], md:["半金属","#86e0d4"], ha:["ハロゲン","#f8e38a"],
+  la:["ランタノイド","#ffb3e1"], ac:["アクチノイド","#f2a3c6"]
+};
+function catOf(z){
+  if([2,10,18,36,54,86,118].includes(z)) return "ng";
+  if([3,11,19,37,55,87].includes(z)) return "al";
+  if([4,12,20,38,56,88].includes(z)) return "ae";
+  if([9,17,35,53,85,117].includes(z)) return "ha";
+  if([1,6,7,8,15,16,34].includes(z)) return "na";
+  if([5,14,32,33,51,52].includes(z)) return "md";
+  if(z>=57&&z<=71) return "la";
+  if(z>=89&&z<=103) return "ac";
+  if((z>=21&&z<=30)||(z>=39&&z<=48)||(z>=72&&z<=80)||(z>=104&&z<=112)) return "tm";
+  return "pt";
+}
+function pos(z){ // [period, group] / f-block -> [8 or 9, col]
+  if(z===1) return [1,1]; if(z===2) return [1,18];
+  const starts=[[3,2],[11,3],[19,4],[37,5],[55,6],[87,7]];
+  let p=1,s=1; for(const [a,b] of starts) if(z>=a){s=a;p=b;}
+  const i=z-s;
+  if(p<=3) return [p, i<2? i+1 : i+11];
+  if(p<=5) return [p, i+1];
+  if(i<2) return [p,i+1];
+  if(i<17) return [p+2, i+1]; // f-row (La..Lu / Ac..Lr) cols 3..17
+  return [p, i-13];
+}
+
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+const toDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const today0 = () => { const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
+const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
+const defGoal = () => { const y=new Date().getFullYear()+1; return { name:`${y}年のお正月`, date:`${y}-01-01` }; };
+let goal = JSON.parse(localStorage.getItem("genso-goal")||"null") || defGoal();
+if(!localStorage.getItem("genso-goal") && toDate(goal.date) < today0()) goal = defGoal();
+let peek = null;
+
+function daysLeft(){ return Math.round((toDate(goal.date)-today0())/DAY); }
+function toast(t){ const e=$("toast"); e.textContent=t; e.style.display="block"; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display="none",1800); }
+
+function cardHTML(z){
+  const e=EL[z], c=CAT[catOf(z)];
+  return `<div class="ecard" style="background:linear-gradient(160deg,${c[1]},#fff 140%)">
+    <div class="num">${z}</div><div class="sym">${e.sym}</div>
+    <div><div class="jp">${e.jp}</div><div class="en">${e.en}</div></div></div>`;
+}
+function factsHTML(z){
+  const e=EL[z], c=CAT[catOf(z)], f=FACT[z], [p,g]=pos(z);
+  const place = p>7 ? `下の別の行（${p===8?"ランタノイド":"アクチノイド"}）` : `第${p}周期・${g}族`;
+  return `<div class="facts"><h2>${z}番 ${e.jp}（${e.sym}）</h2>
+  <dl><dt>なかま</dt><dd><span class="cat" style="background:${c[1]}">${c[0]}</span></dd>
+  <dt>周期表</dt><dd>${place}</dd>
+  ${f?`<dt>豆知識</dt><dd>${f[0]}</dd><dt>身近では</dt><dd>${f[1]}</dd>`:`<dt>ヒント</dt><dd>${c[0]}のなかま。どんな性質か、図鑑やネットで調べてみよう！</dd>`}
+  <dt>陽子の数</dt><dd>${z}個（原子番号＝陽子の数）</dd></dl>
+  <div class="btns"><button class="main" onclick="copyShare(${z})">📋 今日のカードをコピー</button></div></div>`;
+}
+
+function render(){
+  const n=daysLeft();
+  $("goalName").textContent=goal.name;
+  $("daysLeft").textContent = n<0 ? "-" : n;
+  const w=$("heroWrap");
+  if(n<=0){
+    w.innerHTML = n===0 ? `<div class="newyear"><div class="big">🎉 ${goal.name}！</div>カウントダウン達成！集めた元素はカレンダーで見られます。</div>`
+                        : `<div class="newyear">このゴールは過ぎました。下の「ゴールを変える」で新しい日を決めよう。</div>`;
+    $("quizBox").style.display="none";
+  } else if(n>118){
+    w.innerHTML = `<div class="newyear">あと${n}日は、元素が足りない！<br>元素は118番まで。カウント開始まで あと <b style="color:var(--acc)">${n-118}</b> 日（118番オガネソンから始まります）</div>`;
+    $("quizBox").style.display="none";
+  } else {
+    w.innerHTML = `<div class="hero">${cardHTML(n)}${factsHTML(n)}</div>`;
+    $("quizBox").style.display="";
+    renderQuiz(n);
+  }
+  renderStrip(n); renderTable(peek ?? n);
+}
+
+function tick(){
+  const end=toDate(goal.date), ms=end-new Date();
+  if(ms<=0){ $("timer").textContent=""; return; }
+  const h=Math.floor(ms/3600000), m=Math.floor(ms/60000)%60, s=Math.floor(ms/1000)%60;
+  let t=`ゴールの0時まで ${h}時間${String(m).padStart(2,"0")}分${String(s).padStart(2,"0")}秒`;
+  if(h+1<=118) t+=`　｜　時間で数えると ${h+1}番 ${EL[h+1].jp}（${EL[h+1].sym}）`;
+  $("timer").textContent=t;
+  if(daysLeft()!==+$("daysLeft").textContent && daysLeft()>=0) render();
+}
+
+function renderStrip(n){
+  const end=toDate(goal.date), start=Math.min(118, Math.max(n, 31));
+  let h="";
+  for(let z=Math.min(start,118); z>=0; z--){
+    const d=new Date(end-z*DAY), past=z>n, isT=z===n, fut=z<n;
+    if(z===0){ h+=`<div class="day ${fut?"future":""}"><span class="s">🎍</span>${fmt(d)}</div>`; continue; }
+    const show=!fut || peek===z;
+    h+=`<div class="day ${isT?"today":""} ${fut?"future":""}" onclick="peekAt(${z})" title="${fmt(d)}">
+      <span class="s" style="${show?`color:${CAT[catOf(z)][1]}`:""}">${show?EL[z].sym:"？"}</span>${fmt(d)}${past?" ✓":""}</div>`;
+  }
+  $("strip").innerHTML=h;
+}
+function peekAt(z){ peek = peek===z ? null : z; renderStrip(daysLeft()); renderTable(peek ?? daysLeft()); if(peek) toast(`${fmt(new Date(toDate(goal.date)-z*DAY))}は ${z}番 ${EL[z].jp}`); }
+
+function renderTable(cur){
+  const n=daysLeft(); const cells={};
+  for(let z=1;z<=118;z++){ const [p,g]=pos(z); cells[p+"-"+g]=z; }
+  let h="";
+  for(let p=1;p<=9;p++){
+    for(let g=1;g<=18;g++){
+      const z=cells[p+"-"+g];
+      if(!z){ h+=`<div class="gap ${p>=8?"frow":""}"></div>`; continue; }
+      const cls = z===cur?"now":(z>n&&n>=0?"past":"");
+      h+=`<div class="${cls} ${p>=8?"frow":""}" style="background:${CAT[catOf(z)][1]}" title="${z} ${EL[z].jp}" onclick="showEl(${z})">${EL[z].sym}</div>`;
+    }
+  }
+  $("ptable").innerHTML=h;
+  $("legend").innerHTML=Object.values(CAT).map(c=>`<span class="cat" style="background:${c[1]}">${c[0]}</span>`).join("");
+}
+function showEl(z){
+  const n=daysLeft();
+  if(z<n && !confirm(`${z}番はまだ先の日の元素です。のぞいちゃう？`)) return;
+  toast(`${z}番 ${EL[z].jp}（${EL[z].sym}）`); peek=z; renderStrip(n); renderTable(z);
+}
+
+function renderQuiz(n){
+  const z=n-1;
+  if(z<1){ $("quiz").innerHTML=`<p>あしたはいよいよゴール！🎍</p>`; return; }
+  const key="genso-quiz-"+goal.date+"-"+z, done=localStorage.getItem(key);
+  const pool=[z]; while(pool.length<3){ const r=1+Math.floor(Math.random()*Math.min(118,Math.max(36,z+10))); if(!pool.includes(r)) pool.push(r); }
+  pool.sort(()=>Math.random()-.5);
+  $("quiz").innerHTML=`<p>あしたは あと${z}日。<b>${z}番</b>の元素の記号はどれ？</p>
+   <div class="opts">${pool.map(x=>`<button onclick="answer(${x},${z})">${EL[x].sym}</button>`).join("")}</div><p id="qres">${done?`<span class="ok">正解ずみ ✓ あしたのカードを楽しみに！</span>`:""}</p>`;
+}
+function answer(x,z){
+  const r=$("qres");
+  if(x===z){ r.innerHTML=`<span class="ok">正解！ ${z}番は ${EL[z].jp}（${EL[z].sym}）。あしためくれるよ。</span>`; localStorage.setItem("genso-quiz-"+goal.date+"-"+z,"1"); }
+  else r.innerHTML=`<span class="ng">ざんねん。${EL[x].sym}は ${x}番 ${EL[x].jp}。もう一回！</span>`;
+}
+
+function copyShare(z){
+  const e=EL[z], f=FACT[z];
+  const t=`【元素カウントダウン】${goal.name}まで あと${z}日＝${z}番 ${e.jp}（${e.sym}）\n${f?f[0]:CAT[catOf(z)][0]+"のなかま"}\nhttps://genso-countdown-kun.vercel.app`;
+  navigator.clipboard.writeText(t).then(()=>toast("コピーしました"),()=>prompt("コピーしてください",t));
+}
+
+$("gDate").value=goal.date; $("gName").value=localStorage.getItem("genso-goal")?goal.name:"";
+$("gSave").onclick=()=>{
+  const d=$("gDate").value; if(!d){ toast("日付を入れてね"); return; }
+  if(toDate(d)<today0()){ toast("過ぎた日はえらべません"); return; }
+  goal={ name:$("gName").value.trim()||"ゴールの日", date:d };
+  localStorage.setItem("genso-goal",JSON.stringify(goal)); peek=null; render(); toast("ゴールを変えました");
+};
+$("gReset").onclick=()=>{ localStorage.removeItem("genso-goal"); goal=defGoal(); $("gDate").value=goal.date; $("gName").value=""; peek=null; render(); toast("お正月にもどしました"); };
+
+render(); tick(); setInterval(tick,1000);
+</script>
+</body>
+</html>
