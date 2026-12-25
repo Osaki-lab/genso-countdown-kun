@@ -36,7 +36,7 @@ button.main{background:var(--acc);color:#1b1d33;border-color:var(--acc);font-wei
 .newyear{text-align:center;font-size:1.3rem;padding:20px}
 .newyear .big{font-size:3.5rem;font-weight:900;color:var(--acc)}
 h3{margin:0 0 8px;font-size:1.05rem}
-.ptable{display:grid;grid-template-columns:repeat(18,1fr);gap:2px;font-size:.55rem}
+.ptable{display:grid;grid-template-columns:repeat(18,minmax(32px,1fr));overflow-x:auto;position:relative;padding:6px;gap:2px;font-size:.55rem}
 .ptable div{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;opacity:.35;color:#141833;font-weight:700;cursor:pointer}
 .ptable div.past{opacity:.75}
 .ptable div.now{opacity:1;outline:2px solid #fff;transform:scale(1.25);z-index:2;position:relative}
@@ -52,7 +52,7 @@ h3{margin:0 0 8px;font-size:1.05rem}
 .quiz .opts button{font-size:1.1rem;padding:10px}
 .ok{color:var(--good)}.ng{color:var(--bad)}
 label{font-size:.9rem;color:var(--sub)}
-input{background:#0f1530;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit}
+input{background:#0f1530;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:16px}
 .form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
 .note{color:var(--sub);font-size:.82rem}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--acc);color:#1b1d33;padding:8px 16px;border-radius:99px;font-weight:700;display:none}
@@ -85,6 +85,7 @@ footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:26px}
 
 <section class="panel">
   <h3>📍 周期表のどこ？</h3>
+  <p class="note">せまい画面では、横にスクロールできます。</p>
   <div class="ptable" id="ptable"></div>
   <div class="legend" id="legend"></div>
 </section>
@@ -191,6 +192,7 @@ function pos(z){ // [period, group] / f-block -> [8 or 9, col]
 }
 
 const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DAY = 86400000;
 const toDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 const today0 = () => { const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
@@ -227,7 +229,7 @@ function render(){
   $("daysLeft").textContent = n<0 ? "-" : n;
   const w=$("heroWrap");
   if(n<=0){
-    w.innerHTML = n===0 ? `<div class="newyear"><div class="big">🎉 ${goal.name}！</div>カウントダウン達成！集めた元素はカレンダーで見られます。</div>`
+    w.innerHTML = n===0 ? `<div class="newyear"><div class="big">🎉 ${esc(goal.name)}！</div>カウントダウン達成！集めた元素はカレンダーで見られます。</div>`
                         : `<div class="newyear">このゴールは過ぎました。下の「ゴールを変える」で新しい日を決めよう。</div>`;
     $("quizBox").style.display="none";
   } else if(n>118){
@@ -278,6 +280,8 @@ function renderTable(cur){
     }
   }
   $("ptable").innerHTML=h;
+  const now=$("ptable").querySelector(".now");
+  if(now) $("ptable").scrollLeft=now.offsetLeft-$("ptable").clientWidth/2;
   $("legend").innerHTML=Object.values(CAT).map(c=>`<span class="cat" style="background:${c[1]}">${c[0]}</span>`).join("");
 }
 function showEl(z){
