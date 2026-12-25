@@ -195,7 +195,8 @@ const DAY = 86400000;
 const toDate = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
 const today0 = () => { const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
 const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
-const defGoal = () => { const y=new Date().getFullYear()+1; return { name:`${y}年のお正月`, date:`${y}-01-01` }; };
+// 元日の当日は、その年のお正月をゴールにする（「達成」を出すため）
+const defGoal = () => { const n=new Date(), y=n.getFullYear()+(n.getMonth()===0&&n.getDate()===1?0:1); return { name:`${y}年のお正月`, date:`${y}-01-01` }; };
 let goal = JSON.parse(localStorage.getItem("genso-goal")||"null") || defGoal();
 if(!localStorage.getItem("genso-goal") && toDate(goal.date) < today0()) goal = defGoal();
 let peek = null;
@@ -241,13 +242,13 @@ function render(){
 }
 
 function tick(){
+  if(daysLeft()!==+$("daysLeft").textContent && daysLeft()>=0) render();
   const end=toDate(goal.date), ms=end-new Date();
   if(ms<=0){ $("timer").textContent=""; return; }
   const h=Math.floor(ms/3600000), m=Math.floor(ms/60000)%60, s=Math.floor(ms/1000)%60;
   let t=`ゴールの0時まで ${h}時間${String(m).padStart(2,"0")}分${String(s).padStart(2,"0")}秒`;
   if(h+1<=118) t+=`　｜　時間で数えると ${h+1}番 ${EL[h+1].jp}（${EL[h+1].sym}）`;
   $("timer").textContent=t;
-  if(daysLeft()!==+$("daysLeft").textContent && daysLeft()>=0) render();
 }
 
 function renderStrip(n){
